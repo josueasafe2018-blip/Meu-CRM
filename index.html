@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meu CRM Comercial</title>
+<style>
+:root{--g:#16a34a;--gd:#15803d;--bg:#f3f5f4;--c:#fff;--t:#1f2937;--m:#6b7280;--b:#e5e7eb;--r:#dc2626;--y:#d97706}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--t)}
+aside{position:fixed;inset:0 auto 0 0;width:220px;background:#111827;color:#d1d5db;padding:12px;overflow:auto;z-index:20;transition:.2s}
+aside h1{font-size:16px;color:#fff;margin:6px 8px 14px}aside h1 span{color:#4ade80}
+aside a{display:block;padding:10px;border-radius:8px;cursor:pointer;margin-bottom:2px}
+aside a:hover{background:#1f2937}aside a.on{background:var(--g);color:#fff}
+main{margin-left:220px}header{display:flex;gap:10px;align-items:center;background:var(--c);padding:10px 16px;border-bottom:1px solid var(--b);position:sticky;top:0;z-index:10}
+#mb{display:none}header input{flex:1;max-width:360px}
+section{padding:16px;max-width:1300px}
+input,select,textarea,button{font:inherit;padding:8px 10px;border:1px solid var(--b);border-radius:8px;background:#fff;color:var(--t)}
+textarea{width:100%;min-height:110px}
+button{cursor:pointer;background:#fff}button.p{background:var(--g);color:#fff;border-color:var(--g)}button.d{color:var(--r)}button.s{padding:4px 8px;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:12px}
+.card small{color:var(--m)}.card b{display:block;font-size:20px;margin-top:4px}
+.tw{overflow-x:auto;background:var(--c);border:1px solid var(--b);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:640px}th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--b);vertical-align:top}th{color:var(--m);font-size:12px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;background:#e5e7eb;font-size:12px;margin:1px}
+.tag.g{background:#dcfce7;color:var(--gd)}.tag.r{background:#fee2e2;color:var(--r)}.tag.y{background:#fef3c7;color:var(--y)}
+.ov{position:fixed;inset:0;background:#0007;z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}
+.mo{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:720px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.g label{display:flex;flex-direction:column;font-size:12px;color:var(--m);gap:3px}
+.g label input,.g label select,.g label textarea{color:var(--t)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px}.bars div{flex:1;background:var(--g);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars i{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:9px;color:var(--m);font-style:normal}
+.kb{display:flex;gap:10px;overflow-x:auto;align-items:flex-start;padding-bottom:10px}
+.col{min-width:230px;background:#e9edeb;border-radius:12px;padding:8px}.col h4{margin:4px 4px 8px;font-size:13px}
+.kc{background:#fff;border-radius:10px;padding:8px;margin-bottom:6px;border:1px solid var(--b);cursor:grab}
+.kc select{width:100%;margin-top:6px;font-size:12px;padding:4px}
+.bar{height:10px;background:#e5e7eb;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+@media(max-width:800px){aside{transform:translateX(-100%)}aside.open{transform:none}main{margin-left:0}#mb{display:block}section{padding:10px}}
+</style></head><body>
+<aside id="sb"></aside>
+<main><header><button id="mb" onclick="$('#sb').classList.toggle('open')">☰</button><b id="ttl"></b><input id="gs" placeholder="Busca global (Enter)" onkeydown="if(event.key=='Enter'){Q.c=this.value;go('leads')}"></header><section id="app"></section></main>
+<div id="md"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const K='mcc_v1';
+const STG=['Lead identificado','Lead qualificado','Primeira abordagem','Aguardando resposta','Respondeu','Interesse identificado','Catálogo enviado','Negociação','Pedido em andamento','Venda realizada','Perdido','Reativação futura'];
+const OST=['Em negociação','Pedido confirmado','Em produção','Aguardando pagamento','Faturado','Entregue','Cancelado'];
+const TT=['Primeira abordagem','Follow-up','Ligação','Envio de catálogo','Negociação','Pós-venda','Reativação'];
+const ORIG_OM='Relatório Omega - Clientes ativos 01/05/2020 a 31/12/2026';
+const SEED=`AL|COLONIA LEOPOLDINA|004036|ALVARO RUAN LAMENHA XAVIER|(82)9.9688-1736|alvarolamenha15@gmail.com|03/11/2026
+AM|CAREIRO|003680|PEDRO PEREIRA DA SILVA VARIEDADES|(92)9.9149-7459|bebe_confeccoes@hotmail.com|26/06/2026
+AM|MANACAPURU|003657|MARILENA AMARO BARBOSA|(92)9.9147-7618|marilenaamaro14@gmail.com|29/11/2024
+AM|MANACAPURU|003665|N PAES DE ALMEIDA|(92)9.9485-0175|nilce29@gmail.com|08/02/2024
+AM|MANACAPURU|003666|J DOS SANTOS P CARANHA ME|(92)9.9488-8147|pc296830@gmail.com|20/11/2023
+AM|MANAUS|003892|L E CHAVES DOS SANTOS|(92)9.8606-4535|lynrepresentacoes@gmail.com|08/04/2025
+BA|CAMACARI|003497|EZEQUIEL LIMA SANTOS|(71)9.8722-9666||27/11/2024
+BA|FEIRA DE SANTANA|003740|ACC COMERCIO DE CALÇADOS LTDA|(75)9.8242-6073||09/10/2024
+BA|FEIRA DE SANTANA|003796|ARLAN CARVALHO CORREIA|(75)9.8242-6073||16/12/2024
+BA|FEIRA DE SANTANA|003888|JOELIO DOS SANTOS GUERRA|(75)9.8100-9866||30/11/2026
+BA|SALVADOR|003329|VALDENOR MIGUEL DE SANTANA|(71)9.9932-0699|vmscomerciorep@hotmail.com|17/12/2025
+BA|SALVADOR|003417|MILENE COMERCIO DE CALCADOS EIRELI|(71)9.8714-8773|actra@actrashoes.com.br|30/11/2026
+BA|SALVADOR|003653|DELHI MODA FASHION LTDA|(71)9.8876-6865||06/12/2024
+BA|SALVADOR|003863|FABIANA MARIA DE JESUS SANTOS|(71)9.9284-9063||04/12/2026
+BA|SALVADOR|003915|HELGA SIMOES CERQUEIRA SANTOS BARRETO|(71)9.9308-3307||16/06/2026
+BA|SALVADOR|004039|RITA ALVES PINHEIRO|(71)3397-7930|lraymound@bol.com.br|30/11/2026
+BA|SANTO ANTONIO DE JES|004038|JOSE COSME DE JESUS SILVA LTDA|(73)9.9134-7065|frederico.costa@caixa.gov.br|13/10/2026
+BA|SIMOES FILHO|004055|CBX COMÉRCIO DE CALÇADOS|(71)3012-1688||04/12/2026
+BA|VITORIA DA CONQUISTA|004037|AFONSO LIMA TEIXEIRA|(77)9.8858-8133||23/11/2026
+CE|FORTALEZA|003945|JORGE HENRIQUE TAVARES FERREIRA|(85)9.9996-3415|jorge@irmaostavares.com.br|05/08/2025
+CE|ITAPIPOCA|003342|CLARA BARBOSA DOS SANTOS|(88)9.9972-7659|fcowellin92@gmail.com|04/10/2022
+DF|BRASILIA|004051|EQUIPE JOVEM REPRESENTACAO LTDA|(61)9.8220-9365||24/11/2026
+ES|NOVA VENECIA|003433|DAVID RODRIGUES DA SILVA ME|(27)3752-2122|dallascalcados@hotmail.com|27/09/2022
+ES|VITORIA|003419|MILA BERTOLDI|(27)9.9889-9992|marcosvenancio2000@hotmail.com|29/09/2022
+EX|BUENOS AIRES|003576|RUBEN DARIO PEREIRO|||19/09/2023
+EX|BUENOS AIRES|003676|AMPHORA ARGENTINA S.A.|(5411)4797-2930|rpacheco@amphora.com.br|05/07/2024
+EX|CORDOBA|003890|US BRANDS S.A.|||07/04/2025
+EX|CUENCA|003950|MYM ASOCIADOS CIA LTDA|(5939)9798-0355||21/08/2025
+EX|MONTEVIDEO|003526|PADIM LTDA|||01/02/2023
+EX|TACUAREMBO|003627|ENRIQUE RIOS BARRIOS|(598)9933-8788||16/02/2024
+GO|BELA VISTA DE GOIAS|003996|MAIS UM CALCADO LTDA|(62)9.9337-0616|idealmagazinevianopolis@hotmail.com|18/02/2026
+GO|GOIANESIA|002756|LOPES E ALVES CALÇADOS LTDA - ME|(62)3353-5605|titacalcados@outlook.com|31/01/2025
+GO|GOIANIA|003857|AAG COMERCIO DE CALÇADOS EIRELI|(62)9.8113-4038|alessandramontani@icloud.com|22/04/2025
+MA|CEDRAL|003854|E DA S DO NASCIMENTO|(98)9.8445-5673|gnarodrigues2019@gmail.com|12/12/2024`;
+
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const iso=d=>{d=d||new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const TD=()=>iso(),fd=s=>s?s.split('-').reverse().join('/'):'—',dig=s=>String(s||'').replace(/\D/g,'');
+const addD=(n)=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const opt=(a,v)=>a.map(s=>`<option ${s==v?'selected':''}>${esc(s)}</option>`).join('');
+const nm=c=>c.empresa||c.nome||'(sem nome)';
+const title=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
+function pd(s){if(!s)return'';if(s instanceof Date)return iso(s);if(typeof s=='number')return new Date((s-25569)*864e5).toISOString().slice(0,10);
+ let m=String(s).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+ m=String(s).match(/^\d{4}-\d\d-\d\d/);return m?m[0]:''}
+const months=s=>s?(Date.now()-new Date(s+'T12:00'))/(30.44*864e5):999;
+const validTel=c=>dig(c.tel).length>=8;
+
+/* ---------- dados ---------- */
+let S=JSON.parse(localStorage.getItem(K)||'null')||init();
+function init(){const cs=SEED.split('\n').map(l=>{const[uf,cidade,cod,emp,tel,email,uc]=l.split('|');
+ return{id:'r'+cod,cod,nome:'',empresa:emp,tel,email,cnpj:'',cidade,uf,origem:ORIG_OM,cat:'reativ',etapa:'Reativação futura',potencial:'Médio',ultCompra:pd(uc),proxContato:'',valor:0,prob:0,optout:false,obs:'Status: Sem pedido para 2027 | Situação: Aguardando reativação | Próxima ação: Planejar contato comercial',criado:TD(),hist:[{d:TD(),t:'sistema',x:'Importado: '+ORIG_OM}]}});
+ return{contacts:cs,tasks:[],orders:[],cfg:{meta:100000,com:4,min:2000,dias:22,assin:'',metaProsp:20,
+ t:{novo:'Olá, {{nome}}! Tudo bem? Aqui é {{assinatura}}, da Fillon, fábrica de calçados populares. Vi a {{empresa}} em {{cidade}} e acredito que nossa linha pode ter boa saída aí. Posso te enviar o catálogo?',
+ reativ:'Olá, {{nome}}! Tudo bem? Aqui é {{assinatura}}, da Fillon. Vi que sua última compra com a gente foi em {{ultima_compra}} e queria saber como estão as vendas por aí. Estamos preparando a próxima coleção. Posso te enviar o catálogo?',
+ follow:'Oi, {{nome}}, tudo bem? Passando para saber se você conseguiu ver nossa proposta. Posso te ajudar com alguma dúvida?'}}}}
+const save=()=>localStorage.setItem(K,JSON.stringify(S));
+const SEED2=`RS|003748|CALÇADOS NATORE RAPERE LTDA|TAQUARA|51 35415996||606|96654
+RS|003803|WERNER CALCADOS LTDA|TRES COROAS|51 35467123||525|76926
+EX|003627|ENRIQUE RIOS BARRIOS|TACUAREMBO|59899338788||1581|32155,61
+BA|003796|ARLAN CARVALHO CORREIA|FEIRA DE SANTANA|75982426073||426|18346,68
+SP|003836|IMPERIO CALCADOS SAO MANUEL LTDA|SÃO MANUEL|14991040982|arrudocontabil@hotmail.com|372|17511,6
+SP|003454|BYS STORE COMPANY COMERCIO DE VESTUARIO|BARUERI|11975990021|captainfinanceiro@hotmail.com|288|16387,2
+MT|003549|KAREN MODAS LTDA|ALTA FLORESTA|66999442211|karen.grupokaren@hotmail.com|299|14956
+PA|002851|EDER SODRE INACIO ME|TOME-ACU|91 34441937|ildasilvacomercio@gmail.com|144|9772,92
+RN|003737|MIKAEL OLIVEIRA DE SOUZA|AÇU|84999226736|joaodasmangas@gmail.com|180|9733,92
+RS|002949|PINTAÍ VARIEDADES LTDA|VIAMÃO|51 34851669|pintai_variedades@hotmail.com|190|9111
+PA|003687|FRANCINEI SILVA MORAES|BRAGANCA|||108|8029,2
+BA|003740|ACC COMERCIO DE CALÇADOS LTDA|FEIRA DE SANTANA|75982426073||295|8018,45
+MT|003736|LORRANE MAGALHAES PREGO|JACIARA|66981313786|vitrinecalcados.jac@hotmail.com|216|7970,4
+RS|003827|VALDEMAR DA ROSA MARTINS E CIA|SANTANA DO LIVRAMENT|55 32443121|cnovidade198@hotmail.com|186|7883,4
+PA|003844|JOAO VITOR DA SILVA VILHENA|BELÉM|91987340662||144|7403,16
+MG|003847|FUNDAÇÃO MENDES COSTA|VISCONDE DO RIO BRAN|31995965452|cd.americana.cod12@provida.net|140|6286
+AM|003665|N PAES DE ALMEIDA|MANACAPURU|92994850175|nilce29@gmail.com|120|6255,83
+PI|003822|JASER MIRANDA DA SILVA-ME|CRISTALÂNDIA DO PIAU|89981028010|kelligoncalves10@gmail.com|84|4833,36
+SP|003812|KAREN ELORA PONTES MACEDO|TAUBATE|12992129664|karenpontesmacedo@gmail.com|120|4812,72
+TO|003157|WALTERLEY MOURA SALES|COMBINADO|63 36851270||84|4601,4
+SC|002550|ROGERIO DOS SANTOS|JOINVILLE|47989019654|santosrogeriodos73@gmail.com|84|4493,16
+SC|003859|R12 CALÇADOS E ESPORTES LTDA|JOINVILLE|47989019654|santosrogeriodos73@gmail.com|84|4493,16
+SP|003766|S DE J DOS SANTOS|CAMPINAS|19989537257||87|4381,59
+RS|000538|ARNALDO JESUS CORREIA|JAGUARI|55 32551820|roslinecalcados@hotmail.com|126|4307,4
+RN|003794|MARIA DE FATIMA ALBINO DE SOUZA|SAO PEDRO|84 32542038|fatimaalbinovariedades@gmail.com|96|4261,92
+RS|003853|F J ALBRECHT & CIA LTDA|SAO FRANCISCO DE PAU|54984412566||96|4011,6
+SP|003806|R F COMERCIAL DISTRIBUIDORA ARTIGOS ESPORTIVO|SAO SEBASTIAO|12981142844|ernaniorf.fla81@gmail.com|63|3983,94
+MA|003854|E DA S DO NASCIMENTO|CEDRAL|98984455673|gnarodrigues2019@gmail.com ; mariajoselira34@hotmail.com|72|3926,04
+SP|003793|GISELE FERNANDA CORREA|VINHEDO|19993275539||77|3906,3
+SP|003641|MAX DUBLAGEM EIRELI|FRANCA|16 39396842|maxdublagem@hotmail.com|996|3874,44
+RN|003839|A T R RIBEIRO COMERCIO LTDA|IPANGUAÇU|84998946429|ikikavariedades@gmail.com|60|3716,88
+MG|003561|LOJAS ROSE ARMARINHOS LTDA|BELO HORIZONTE|31 34332020||69|3616,5
+PI|003823|WAGNER MANUEL DE SOUSA|ACAUÃ|89994509114|deusilene.wagner2017@gmail.com|60|3614,64
+MG|003616|F+ ARTIGOS ESPORTIVOS LTDA|SANTA LUZIA|31984587940||87|3607,08
+PI|003821|CAMILA DE SOUSA OLIVEIRA|SÃO FRANCISCO DE ASS|89994186287|stilluscalcados01@yahoo.com|60|3574,44
+PE|003774|GIVANILDO ARAUJO CHAGAS|SURUBIM|81996278148||84|3504,96
+MT|003669|CANAA COMERCIO DE CONFECCOES LTDA|CONFRESA|66 35641198|aeconomicatecidosconfresa@gmail.com|72|3467,47
+BA|003653|DELHI MODA FASHION LTDA|SALVADOR|71988766865||68|3081,2
+MT|003127|S M DE OLIVEIRA ROCHA ME|JURUENA|66 35531073|confeccoessilva_mt@hotmail.com|54|3009,96
+RN|003761|MARCOS ANTONIO TARQUINIO DE SOUZA|PARAZINHO|84996622837|marcostarquinio349@gmail.com|48|3005,52
+RS|000940|ENELY MACHADO CARDOSO-ME|PANTANO GRANDE|51 95553344||72|2968,8
+RJ|002871|PE BACANA CALCADOS LTDA ME|MARICÁ|||264|2923,86
+RJ|003855|STREET WEAR COMERCIO DE ROUPAS E CALÇ LTDA|MACAE|||338|2905,64
+SP|003832|MICHEL RAUL FERREIRA MOVEIS LTDA|BURI|15996707728|financeiroplanetamoveis@gmail.com|51|2776,02
+SP|003848|F. DE MACEDO LINO - EMPORIO E ARMARINHOS|TAUBATE|12982557879|anfelino33@gmail.com|72|2488,8
+PA|003819|M C S SILVA - EPP|BRAGANCA|91 34251503|mcsilva1@bol.com.br|48|2443,2
+PE|001275|JOSICLEIDE FERREIRA DA SILVA-ME|CARPINA|81 36212145|lojascila@hotmail.com|48|2436,96
+PE|003824|ADRIANA CARLA ANDRADE DE MENDONCA LTDA|GOIANA|81994409445||48|2427,72
+SP|003809|VANDERLEI MARTINELLI BELLO|TAUBATE|||72|2368,8
+RS|003802|MARIO JAIR PALMA ROSA|SANTIAGO|55984261127|jairpalmarosa@gmail.com|48|2335,2
+SC|003805|ALEXANDRO MARTINS DA ROCHA LTDA|BALNEÁRIO ARROIO DO|48991389430|vendas1@gabycalcados.com.br|48|2275,2
+RS|003830|JAIRO LUIZ VESTENA|SAO GABRIEL|||54|2206,02
+AM|003657|MARILENA AMARO BARBOSA|MANACAPURU|92991477618|marilenaamaro14@gmail.com|75|2040,06
+BA|003497|EZEQUIEL LIMA SANTOS|CAMACARI|71987229666||72|1886,4
+RS|003856|MELISE ZAGO DE AZEVEDO PEDROSO|CACEQUI|55991516518|mel.direito@hotmail.com|72|1843,44
+RJ|003858|BZZZ BOUTIQUE LTDA|SANTO ANTONIO DE PAD|22 38510042||120|1835,76
+RS|000191|J DE M CORREA CALÇADOS|JAGUARI|55 32552062|roslineesportes@terra.com.br|36|1796,4
+SP|003810|HELIO JOSE DA SILVA|CAMPINAS|19971331188||36|1796,4
+SP|002933|PINTO E GUANAES LTDA|VERA CRUZ|14 34921416|pintoguanaes-@outlook.com|60|1587
+MG|003763|BOM SUCESSO CALCADOS E BOLSAS LTDA|BELO HORIZONTE|31 32241664|losano_serras@yahoo.com.br|54|1452,6
+MG|003764|LOZANO FREITAS SERRA|BELO HORIZONTE|31 32129585|lozano_serra@yahoo.com.br|54|1452,6
+MG|003851|COMERCIAL SERRA'S CALCADOS LTDA|BELO HORIZONTE|||54|1452,6
+MG|003852|EVYDENCY CALCADOS E ACESSORIOS LTDA|BELO HORIZONTE|||54|1452,6
+MG|003356|ARMARINHO SANTANA LTDA|BELO HORIZONTE|31994151442||36|1436,4
+SC|003826|ASSOCIAÇÃO JARDIM REGADO|JOINVILLE|47997257200|rosangelacastro25@gmail.com|26|1400
+SP|002852|START-COMERCIO DE CALCADOS E BOLSAS LTDA|JALES|17 36326539|startcalcados@bol.com.br|48|1287,6
+SP|003838|DORIELMA ALMEIDA LEAL COSTA|CAMPINAS|19992090692|dorysvini@yahoo.com.br|24|1247,6
+RS|001768|VENILDA MARTINS|SÃO LEOPOLDO|51 97685464|venildamartins@hotmail.com|57|1165,5
+RJ|002869|PASSO FACIL CALCADOS E MODAS LTDA|RIO BONITO|||96|1061,04
+MG|003833|BARBOSA COMERCIO DE CALCADOS LTDA|BELO HORIZONTE|31 32728088||36|972
+RJ|002833|ROMILDO PEIXOTO PEREIRA & CIA LTDA|SAO FRANCISCO DE ITA|24993186666||60|648,2
+MG|003818|BARBOSA COMERCIO DE CALCADOS LTDA|BETIM|31 35944341||24|648
+SP|003808|MARIZA KIYOKO SAITO ME|POMPEIA||saito2001@uol.com.br|24|563,04
+EX|003676|AMPHORA ARGENTINA S.A.|BUENOS AIRES|541147972930|rpacheco@amphora.com.br|8|438,4
+MG|003172|NATALIO CALCADOS EIRELI EPP|BELO HORIZONTE|31 32724705||12|324
+MG|003176|FOX CALCADOS EIRELI|BELO HORIZONTE|31 32728088||12|324
+MG|003180|SANTANA ESPORTES EIRELI|VESPASIANO|||12|324
+RS|003866|MARCELO LIMA DOS SANTOS|URUGUAIANA|55999839909||12|60`;
+(function(){if(S.mig2)return;const O2='Lista de clientes inativos (2ª lista)';let add=0,rep=0;
+ SEED2.split('\n').forEach(l=>{const[uf,cod,emp,cid,tel,email,a,b]=l.split('|'),ex=S.contacts.find(c=>c.cod==cod);
+  if(ex){ex.hist.push({d:TD(),t:'sistema',x:'Também constava na 2ª lista de inativos (repetido, não duplicado). Colunas sem título: '+a+' / '+b});rep++;return}
+  S.contacts.push({id:'r'+cod,cod,nome:'',empresa:emp,tel:tel.trim(),email,cnpj:'',cidade:cid,uf,origem:O2,cat:'reativ',etapa:'Reativação futura',potencial:'Médio',ultCompra:'',proxContato:'',valor:0,prob:0,optout:false,obs:'Cliente inativo | Colunas sem título na lista original: '+a+' / '+b,criado:TD(),hist:[{d:TD(),t:'sistema',x:'Importado: '+O2}]});add++});
+ S.mig2=1;S.mig2r=[add,rep];localStorage.setItem(K,JSON.stringify(S))})();
+const C=id=>S.contacts.find(x=>x.id==id);
+const log=(c,t,x)=>{c.hist.push({d:TD(),t,x});c.ultContato=TD()};
+const prio=c=>c.optout?'Não deseja contato':(!validTel(c)&&!c.email)?'Sem contato válido':c.etapa=='Venda realizada'?'Cliente reativado':!c.ultCompra?'Sem data de compra':months(c.ultCompra)<6?'Compra recente':months(c.ultCompra)<=12?'Compra há 6 a 12 meses':'Compra há mais de 12 meses';
+function score(c){let s=0;if(c.cat=='reativ')s+=20;if(validTel(c))s+=20;if(c.email)s+=10;if(c.cnpj)s+=10;if(c.empresa)s+=10;
+ s+={Alto:20,Médio:10,Baixo:0}[c.potencial]||0;s+=Math.min(15,STG.indexOf(c.etapa)*2);s+=Math.min(10,c.hist.length*2);if(months(c.ultCompra)<6)s+=10;return Math.min(100,s)}
+const sharedTel=c=>validTel(c)&&S.contacts.some(x=>x.id!=c.id&&dig(x.tel)==dig(c.tel));
+function dupOf(c,list){return list.find(x=>x.id!=c.id&&((c.cod&&x.cod==c.cod)||(dig(c.cnpj).length==14&&dig(c.cnpj)==dig(x.cnpj))||
+ (norm(nm(c))==norm(nm(x))&&(dig(c.tel).slice(-10)==dig(x.tel).slice(-10)&&dig(c.tel).length>=8||norm(c.cidade)==norm(x.cidade)))))}
+const real=o=>!['Em negociação','Cancelado'].includes(o.status),fat=o=>['Faturado','Entregue'].includes(o.status);
+const sumO=(f,fn=real)=>S.orders.filter(o=>fn(o)&&f(o.data)).reduce((a,o)=>a+ +o.valor,0);
+const comO=(f,fn)=>S.orders.filter(o=>fn(o)&&f(o.data)).reduce((a,o)=>a+(+o.valor)*(+o.com||0)/100,0);
+
+/* ---------- navegação ---------- */
+const PG=[['dash','📊','Dashboard'],['leads','👥','Leads e clientes'],['reativ','♻️','Reativação 2027'],['prosp','🎯','Prospecção'],['pesq','🔎','Pesquisa de empresas'],['funil','🧲','Funil de vendas'],['pedidos','🧾','Pedidos e faturamento'],['metas','🏁','Metas e comissões'],['tarefas','✅','Tarefas e follow-ups'],['io','📁','Importar / Exportar'],['cfg','⚙️','Configurações']];
+const Q={c:'',etapa:'',uf:'',cat:'',pr:'',i:0};let cur='dash';
+function go(p){cur=p;$('#sb').classList.remove('open');$('#sb').innerHTML='<h1>MEU CRM <span>COMERCIAL</span></h1>'+PG.map(x=>`<a class="${x[0]==p?'on':''}" onclick="go('${x[0]}')">${x[1]} ${x[2]}</a>`).join('');
+ $('#ttl').textContent=PG.find(x=>x[0]==p)[2];$('#app').innerHTML=P[p]();window.scrollTo(0,0)}
+const rf=()=>{const y=scrollY;go(cur);scrollTo(0,y)};
+function modal(h){$('#md').innerHTML='<div class="ov" onclick="if(event.target==this)cm()"><div class="mo">'+h+'</div></div>'}
+const cm=()=>$('#md').innerHTML='';
+const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
+function wa(c,msg){if(c.optout)return alert('Contato marcado como "Não contatar".');let n=dig(c.tel);if(n.length<8)return alert('Sem telefone válido.');if(c.uf!='EX'&&n.length<=11)n='55'+n;
+ window.open('https://wa.me/'+n+(msg?'?text='+encodeURIComponent(msg):''),'_blank')}
+function fill(t,c){const a=S.cfg.assin||'[seu nome]';return t.replace(/{{nome}}/g,title(c.nome||c.empresa)).replace(/{{empresa}}/g,title(c.empresa||c.nome)).replace(/{{cidade}}/g,title(c.cidade)).replace(/{{estado}}/g,c.uf||'')
+ .replace(/{{produto}}/g,'nossa linha').replace(/{{ultima_compra}}/g,fd(c.ultCompra)).replace(/{{ultima_interacao}}/g,fd(c.ultContato)).replace(/{{assinatura}}/g,a)}
+const msgFor=c=>fill(['Primeira abordagem','Aguardando resposta','Catálogo enviado','Respondeu','Interesse identificado','Negociação'].includes(c.etapa)?S.cfg.t.follow:c.cat=='reativ'?(c.ultCompra?S.cfg.t.reativ:S.cfg.t.reativ.replace(/[^.!?]*\{\{ultima_compra\}\}[^.!?]*[.!?]/,' Faz um tempo que não nos falamos e queria saber como estão as vendas por aí.')):S.cfg.t.novo,c);
+
+/* ---------- páginas ---------- */
+const P={};
+P.dash=()=>{const t=TD(),mo=t.slice(0,7),w=addD(-6),cf=S.cfg,v=sumO(d=>d.startsWith(mo)),falta=Math.max(0,cf.meta-v);
+ let left=0;for(let d=new Date();iso(d).startsWith(mo);d.setDate(d.getDate()+1))if(d.getDay()%6)left++;
+ const ped=S.orders.filter(o=>real(o)&&o.data.startsWith(mo)),lead=S.contacts.filter(c=>c.cat!='reativ');
+ const open=S.tasks.filter(x=>!x.done),atras=open.filter(x=>x.data<t),hoje=open.filter(x=>x.data==t);
+ const last=c=>c.hist.length?c.hist[c.hist.length-1].d:c.criado;
+ const parados=S.contacts.filter(c=>!c.optout&&!['Venda realizada','Perdido'].includes(c.etapa)&&c.hist.length&&(Date.now()-new Date(last(c)+'T12:00'))/864e5>15).length;
+ const env=S.contacts.reduce((a,c)=>a+c.hist.filter(h=>h.t=='envio'&&h.d.startsWith(mo)).length,0);
+ const days=[...Array(14)].map((_,i)=>{const d=addD(i-13);return[d,sumO(x=>x==d)]}),mx=Math.max(1,...days.map(d=>d[1]));
+ const card=(l,b)=>`<div class="card"><small>${l}</small><b>${b}</b></div>`;
+ return`<div class="row"><button class="p" onclick="cf()">+ Cadastrar lead</button><button onclick="go('io')">Importar clientes</button><button onclick="go('pesq')">Pesquisar empresas</button><button onclick="go('prosp')">Abrir WhatsApp</button><button onclick="of()">Registrar venda</button><button onclick="go('metas')">Metas</button></div>
+ <div class="cards">${card('Faturamento hoje',R(sumO(x=>x==t)))}${card('Últimos 7 dias',R(sumO(x=>x>=w)))}${card('Faturamento do mês',R(v))}${card('Comissão confirmada',R(comO(x=>x.startsWith(mo),fat)))}${card('Comissão estimada',R(comO(x=>x.startsWith(mo),o=>real(o)&&!fat(o))))}
+ ${card('Meta mensal',R(cf.meta))}${card('% atingido',(v/cf.meta*100).toFixed(1)+'%')}${card('Falta para a meta',R(falta))}${card('Necessário por dia útil',R(falta/Math.max(1,left)))}${card('Pedidos no mês',ped.length)}${card('Ticket médio',R(ped.length?v/ped.length:0))}</div>
+ <div class="cards">${card('Novos leads (30d)',lead.filter(c=>c.criado>=addD(-30)).length)}${card('Qualificados',S.contacts.filter(c=>c.etapa=='Lead qualificado').length)}${card('Abordagens no mês',env)}${card('Responderam',S.contacts.filter(c=>c.etapa=='Respondeu').length)}${card('Negociações abertas',S.contacts.filter(c=>['Negociação','Pedido em andamento'].includes(c.etapa)).length)}${card('Clientes convertidos',S.contacts.filter(c=>c.etapa=='Venda realizada').length)}${card('Follow-ups pendentes',open.length)}${card('Follow-ups atrasados',atras.length)}${card('Sem movimentação >15d',parados)}</div>
+ <div class="card"><b style="font-size:14px">Faturamento diário (14 dias)</b><div class="bars" style="margin:12px 0 22px">${days.map(d=>`<div title="${fd(d[0])}: ${R(d[1])}" style="height:${d[1]/mx*100}%"><i>${d[0].slice(8)}</i></div>`).join('')}</div></div><br>
+ <div class="card"><b style="font-size:16px">PRÓXIMAS AÇÕES</b><p><b>Follow-ups de hoje:</b> ${hoje.length?hoje.map(x=>esc(nm(C(x.cid)||{}))+' ('+x.tipo+')').join(', '):'nenhum'}</p><p><b>Atrasados:</b> ${atras.length?atras.map(x=>esc(nm(C(x.cid)||{}))).join(', '):'nenhum'}</p>
+ <p><b>Maior potencial para abordar:</b> ${queue().slice(0,5).map(c=>`<a href="#" onclick="fc('${c.id}');return false">${esc(nm(c))}</a>`).join(', ')||'—'}</p>
+ <p><b>Próximos do fechamento:</b> ${S.contacts.filter(c=>c.etapa=='Negociação').map(c=>esc(nm(c))).join(', ')||'—'}</p></div>`};
+
+function filt(list){const q=norm(Q.c);return list.filter(c=>(!q||norm([c.cod,c.nome,c.empresa,c.cidade,c.email,c.cnpj].join(' ')).includes(q)||dig(Q.c).length>3&&dig(c.tel).includes(dig(Q.c)))&&(!Q.etapa||c.etapa==Q.etapa)&&(!Q.uf||c.uf==Q.uf)&&(!Q.cat||c.cat==Q.cat)&&(!Q.pr||prio(c)==Q.pr))}
+function fbar(extra){const ufs=[...new Set(S.contacts.map(c=>c.uf).filter(Boolean))].sort();
+ return`<div class="row"><input placeholder="Buscar nome, empresa, cidade, telefone..." value="${esc(Q.c)}" onchange="Q.c=this.value;rf()">
+ <select onchange="Q.uf=this.value;rf()"><option value="">UF</option>${opt(ufs,Q.uf)}</select>${extra}</div>`}
+P.leads=()=>{const l=filt(S.contacts);
+ return fbar(`<select onchange="Q.etapa=this.value;rf()"><option value="">Etapa</option>${opt(STG,Q.etapa)}</select><select onchange="Q.cat=this.value;rf()"><option value="">Todos</option><option value="lead" ${Q.cat=='lead'?'selected':''}>Leads</option><option value="reativ" ${Q.cat=='reativ'?'selected':''}>Reativação</option></select><button class="p" onclick="cf()">+ Novo</button>`)+
+ `<p>${l.length} de ${S.contacts.length} contatos</p>`+tbl(l)};
+function tbl(l){return`<div class="tw"><table><tr><th>Cód.</th><th>Cliente</th><th>Cidade/UF</th><th>Etapa</th><th>Pot./Score</th><th>Última compra</th><th></th></tr>`+
+ l.map(c=>`<tr><td>${esc(c.cod)}</td><td><a href="#" onclick="fc('${c.id}');return false"><b>${esc(nm(c))}</b></a>${c.nome&&c.empresa?'<br><small>'+esc(c.nome)+'</small>':''}<br><small>${esc(c.tel)}</small>${sharedTel(c)?' <span class="tag y">tel. compartilhado</span>':''}${c.optout?' <span class="tag r">Não contatar</span>':''}${c.uf=='EX'?' <span class="tag">Exterior</span>':''}</td>
+ <td>${esc(c.cidade)}/${esc(c.uf)}</td><td><span class="tag g">${esc(c.etapa)}</span></td><td>${esc(c.potencial)} · ${score(c)}</td><td>${fd(c.ultCompra)}</td>
+ <td><button class="s" onclick="wa(C('${c.id}'),'')">WhatsApp</button> <button class="s" onclick="cf('${c.id}')">Editar</button></td></tr>`).join('')+'</table></div>'}
+P.reativ=()=>{const l=filt(S.contacts.filter(c=>c.cat=='reativ')).sort((a,b)=>(b.ultCompra||'').localeCompare(a.ultCompra||''));
+ const pr=['Compra recente','Compra há 6 a 12 meses','Compra há mais de 12 meses','Sem contato válido','Sem data de compra','Cliente reativado','Não deseja contato'];
+ return`<h3>Clientes para reativação 2027 (${S.contacts.filter(c=>c.cat=='reativ').length})</h3>`+fbar(`<select onchange="Q.pr=this.value;rf()"><option value="">Prioridade</option>${opt(pr,Q.pr)}</select>`)+
+ `<div class="tw"><table><tr><th>Cód.</th><th>Cliente</th><th>Cidade/UF</th><th>Última compra</th><th>Prioridade</th><th>Etapa</th><th></th></tr>`+l.map(c=>`<tr><td>${esc(c.cod)}</td><td><a href="#" onclick="fc('${c.id}');return false"><b>${esc(nm(c))}</b></a><br><small>${esc(c.tel)} ${esc(c.email)}</small>${sharedTel(c)?' <span class="tag y">tel. compartilhado</span>':''}</td><td>${esc(c.cidade)}/${esc(c.uf)}${c.uf=='EX'?' <span class="tag">Exterior</span>':''}</td><td>${fd(c.ultCompra)}</td><td><span class="tag ${prio(c).includes('Sem')?'r':'g'}">${prio(c)}</span></td><td>${esc(c.etapa)}</td><td><button class="s" onclick="wa(C('${c.id}'),'')">WhatsApp</button></td></tr>`).join('')+'</table></div>'};
+
+/* ficha / formulário */
+function fc(id){const c=C(id),tk=S.tasks.filter(t=>t.cid==id);
+ modal(`<h3>${esc(nm(c))} <small>${esc(c.cod)}</small></h3><p>${esc(c.cidade)}/${esc(c.uf)} · ${esc(c.tel)} · ${esc(c.email)}<br>Origem: ${esc(c.origem)} · Etapa: <b>${esc(c.etapa)}</b> · Potencial ${esc(c.potencial)} (score ${score(c)}) · Última compra: ${fd(c.ultCompra)}<br>${esc(c.obs)}</p>
+ <div class="row"><button class="p" onclick="wa(C('${id}'),msgFor(C('${id}')))">WhatsApp c/ mensagem</button><button onclick="cf('${id}')">Editar</button><button onclick="tf('${id}')">+ Tarefa</button><button class="d" onclick="del('${id}')">Excluir</button></div>
+ <div class="row"><input id="nn" placeholder="Nova anotação / objeção" style="flex:1"><button onclick="C('${id}').hist.push({d:TD(),t:'nota',x:$('#nn').value});save();fc('${id}')">Salvar</button></div>
+ <b>Tarefas</b><ul>${tk.map(t=>`<li>${fd(t.data)} ${esc(t.tipo)} ${t.done?'✔':''}</li>`).join('')||'<li>—</li>'}</ul><b>Histórico</b><ul>${[...c.hist].reverse().map(h=>`<li>${fd(h.d)} [${h.t}] ${esc(h.x)}</li>`).join('')}</ul><button onclick="cm()">Fechar</button>`)}
+function cf(id){const c=id?C(id):{etapa:STG[0],potencial:'Médio',cat:'lead',origem:'Manual'};
+ const f=(k,l,t='text')=>`<label>${l}<input name="${k}" type="${t}" value="${esc(c[k])}"></label>`;
+ modal(`<h3>${id?'Editar':'Novo'} contato</h3><form onsubmit="return sc(event,'${id||''}')" class="g">${f('cod','Código')}${f('nome','Nome do contato')}${f('empresa','Empresa')}${f('tel','Telefone / WhatsApp')}${f('email','E-mail','email')}${f('cnpj','CNPJ')}${f('cidade','Cidade')}${f('uf','UF')}${f('origem','Origem')}${f('ultCompra','Última compra','date')}${f('proxContato','Próximo contato','date')}${f('valor','Valor estimado R$','number')}${f('prob','Probabilidade %','number')}
+ <label>Etapa<select name="etapa">${opt(STG,c.etapa)}</select></label><label>Potencial<select name="potencial">${opt(['Alto','Médio','Baixo'],c.potencial)}</select></label><label>Categoria<select name="cat"><option value="lead" ${c.cat=='lead'?'selected':''}>Lead</option><option value="reativ" ${c.cat=='reativ'?'selected':''}>Cliente p/ reativação</option></select></label>
+ <label style="flex-direction:row;align-items:center"><input type="checkbox" name="optout" ${c.optout?'checked':''}> Não contatar (opt-out)</label><label style="grid-column:1/-1">Observações<textarea name="obs">${esc(c.obs)}</textarea></label>
+ <div class="row"><button class="p">Salvar</button><button type="button" onclick="cm()">Cancelar</button></div></form>`)}
+function sc(e,id){e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.optout=!!o.optout;o.valor=+o.valor||0;o.prob=+o.prob||0;
+ if(!o.nome&&!o.empresa){alert('Informe nome ou empresa.');return false}
+ if(id){const c=C(id);if(c.etapa!=o.etapa)log(c,'etapa',c.etapa+' → '+o.etapa);Object.assign(c,o)}
+ else{const n={id:uid(),criado:TD(),hist:[{d:TD(),t:'sistema',x:'Cadastrado'}],...o},d=dupOf(n,S.contacts);if(d&&!confirm('Possível duplicado: '+nm(d)+'. Cadastrar mesmo assim?'))return false;S.contacts.push(n)}
+ save();cm();rf();return false}
+function del(id){if(confirm('Excluir este contato definitivamente?')){S.contacts=S.contacts.filter(c=>c.id!=id);S.tasks=S.tasks.filter(t=>t.cid!=id);save();cm();rf()}}
+
+/* prospecção */
+const queue=()=>S.contacts.filter(c=>!c.optout&&validTel(c)&&(['Lead identificado','Lead qualificado','Reativação futura'].includes(c.etapa)||(c.proxContato&&c.proxContato<=TD()&&!['Venda realizada','Perdido'].includes(c.etapa)))&&(!Q.uf||c.uf==Q.uf)&&(!Q.cat||c.cat==Q.cat)).sort((a,b)=>score(b)-score(a));
+P.prosp=()=>{const q=queue(),c=q[Math.min(Q.i,q.length-1)],t=TD(),cnt=k=>S.contacts.reduce((a,x)=>a+x.hist.filter(h=>h.t==k&&h.d==t).length,0),env=cnt('envio');
+ const ufs=[...new Set(S.contacts.map(c=>c.uf).filter(Boolean))].sort();
+ return`<div class="cards"><div class="card"><small>Na fila</small><b>${q.length}</b></div><div class="card"><small>Abordagens hoje</small><b>${env}/${S.cfg.metaProsp}</b><div class="bar"><i style="width:${Math.min(100,env/S.cfg.metaProsp*100)}%"></i></div></div><div class="card"><small>Respostas hoje</small><b>${cnt('resposta')}</b></div><div class="card"><small>Follow-ups pendentes</small><b>${S.tasks.filter(x=>!x.done).length}</b></div></div>
+ <div class="row"><select onchange="Q.uf=this.value;Q.i=0;rf()"><option value="">UF</option>${opt(ufs,Q.uf)}</select><select onchange="Q.cat=this.value;Q.i=0;rf()"><option value="">Leads e reativação</option><option value="lead">Só leads</option><option value="reativ">Só reativação</option></select></div>`+
+ (c?`<div class="card"><h3>${esc(nm(c))} <span class="tag">${c.potencial} · ${score(c)}</span></h3><p>${esc(c.nome)} · ${esc(c.cidade)}/${esc(c.uf)} · ${esc(c.tel)}<br>Etapa: ${esc(c.etapa)} · Última compra: ${fd(c.ultCompra)}<br><small>${esc(c.hist.slice(-2).map(h=>fd(h.d)+' '+h.x).join(' | '))}</small></p>
+ <textarea id="pm">${esc(msgFor(c))}</textarea><div class="row" style="margin-top:8px"><button class="p" onclick="wa(C('${c.id}'),$('#pm').value)">Abrir WhatsApp</button><button onclick="navigator.clipboard.writeText($('#pm').value);alert('Copiado')">Copiar mensagem</button><button onclick="navigator.clipboard.writeText('${dig(c.tel)}');alert('Telefone copiado')">Copiar telefone</button></div>
+ <div class="row"><button class="p" onclick="pr1('${c.id}','envio')">✔ Confirmar: mensagem enviada</button><button onclick="pr1('${c.id}','resposta')">Respondeu</button><button onclick="pr1('${c.id}','sem')">Sem interesse</button><input type="date" id="rd"><button onclick="pr1('${c.id}','agenda')">Agendar retorno</button><button onclick="Q.i++;rf()">Próximo →</button></div></div>`:'<p>Fila vazia. Cadastre ou importe leads.</p>')};
+function pr1(id,k){const c=C(id);if(k=='envio'){log(c,'envio','Mensagem enviada via WhatsApp (confirmada)');if(STG.indexOf(c.etapa)<3||c.etapa=='Reativação futura')c.etapa='Aguardando resposta';c.proxContato=addD(3);S.tasks.push({id:uid(),cid:id,tipo:'Follow-up',data:addD(3),hora:'',desc:'Retorno após abordagem',done:false})}
+ if(k=='resposta'){log(c,'resposta','Cliente respondeu');c.etapa='Respondeu';c.proxContato=addD(1)}
+ if(k=='sem'){log(c,'nota','Sem interesse');c.etapa='Perdido';c.proxContato=''}
+ if(k=='agenda'){const d=$('#rd').value;if(!d)return alert('Escolha a data.');c.proxContato=d;S.tasks.push({id:uid(),cid:id,tipo:'Follow-up',data:d,hora:'',desc:'Retorno agendado',done:false});log(c,'nota','Retorno agendado para '+fd(d))}
+ save();rf()}
+
+/* pesquisa */
+P.pesq=()=>{const pre=['Lojas de calçados em Porto Alegre RS','Lojas de calçados em Novo Hamburgo RS','Lojas de calçados populares em Santa Catarina','Revendedores de calçados no Paraná','Lojas multimarcas no Nordeste','Boutiques masculinas','Lojas de moda que comercializam calçados'];
+ const lk=q=>`<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q)}">Google</a> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(q)}">Maps</a>`;
+ return`<div class="row"><input id="sq" placeholder="Ex.: lojas de calçados Curitiba PR" style="flex:1"><button class="p" onclick="window.open('https://www.google.com/maps/search/'+encodeURIComponent($('#sq').value),'_blank')">Maps</button><button onclick="window.open('https://www.google.com/search?q='+encodeURIComponent($('#sq').value),'_blank')">Google</button></div>
+ <div class="card"><b>Pesquisas prontas</b><ul>${pre.map(p=>`<li>${p} — ${lk(p)}</li>`).join('')}</ul></div><br><div class="card"><b>Adicionar empresa encontrada</b><p><small>Cadastre apenas dados públicos e verificados. Nada é preenchido automaticamente.</small></p>
+ <div class="g"><label>Empresa<input id="pe"></label><label>Telefone<input id="pt"></label><label>Cidade<input id="pc"></label><label>UF<input id="pu"></label><label>Link da pesquisa<input id="pl"></label></div><br><button class="p" onclick="addP()">Adicionar ao CRM</button></div>`};
+function addP(){const n={id:uid(),cod:'',nome:'',empresa:$('#pe').value,tel:$('#pt').value,email:'',cnpj:'',cidade:$('#pc').value,uf:$('#pu').value.toUpperCase(),origem:'Pesquisa web',cat:'lead',etapa:STG[0],potencial:'Médio',ultCompra:'',proxContato:'',valor:0,prob:0,optout:false,obs:'Link: '+$('#pl').value+' | Pesquisado em '+fd(TD())+' | Verificação: pendente',criado:TD(),hist:[{d:TD(),t:'sistema',x:'Adicionado via pesquisa'}]};
+ if(!n.empresa)return alert('Informe a empresa.');const d=dupOf(n,S.contacts);if(d&&!confirm('Possível duplicado: '+nm(d)+'. Adicionar mesmo assim?'))return;S.contacts.push(n);save();alert('Adicionado!');rf()}
+
+/* funil */
+P.funil=()=>{let h='<p>Arraste os cartões (PC) ou use a caixa de seleção (celular).</p><div class="kb">';
+ STG.forEach(s=>{const l=S.contacts.filter(c=>c.etapa==s&&!c.optout),tot=l.reduce((a,c)=>a+c.valor,0),pw=l.reduce((a,c)=>a+c.valor*c.prob/100,0);
+ h+=`<div class="col" ondragover="event.preventDefault()" ondrop="mv(event.dataTransfer.getData('t'),'${s}')"><h4>${s} (${l.length})<br><small>${R(tot)} · pond. ${R(pw)}</small></h4>`+l.slice(0,60).map(c=>`<div class="kc" draggable="true" ondragstart="event.dataTransfer.setData('t','${c.id}')"><a href="#" onclick="fc('${c.id}');return false"><b>${esc(nm(c))}</b></a><br><small>${esc(c.cidade)}/${esc(c.uf)}</small><select onchange="mv('${c.id}',this.value)">${opt(STG,c.etapa)}</select></div>`).join('')+(l.length>60?'<small>+'+(l.length-60)+'...</small>':'')+'</div>'});
+ const op=S.contacts.filter(c=>!['Venda realizada','Perdido','Reativação futura'].includes(c.etapa));
+ return h+`</div><div class="card">Oportunidades abertas: <b>${R(op.reduce((a,c)=>a+c.valor,0))}</b> · Ponderado: <b>${R(op.reduce((a,c)=>a+c.valor*c.prob/100,0))}</b><br><small>Defina valor, probabilidade e motivo de perda na edição do contato.</small></div>`};
+function mv(id,s){const c=C(id);if(!c||c.etapa==s)return;if(s=='Perdido'){const m=prompt('Motivo da perda:');if(m===null)return;c.obs+=' | Motivo de perda: '+m}log(c,'etapa',c.etapa+' → '+s);c.etapa=s;save();rf()}
+
+/* pedidos */
+P.pedidos=()=>`<div class="row"><button class="p" onclick="of()">+ Registrar venda</button></div><div class="cards"><div class="card"><small>Vendido (realizado)</small><b>${R(sumO(()=>1))}</b></div><div class="card"><small>Faturado</small><b>${R(sumO(()=>1,fat))}</b></div><div class="card"><small>Comissão estimada</small><b>${R(comO(()=>1,o=>real(o)&&!fat(o)))}</b></div><div class="card"><small>Comissão confirmada</small><b>${R(comO(()=>1,fat))}</b></div></div>
+ <div class="tw"><table><tr><th>Pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th>Pares</th><th>Valor</th><th>Status</th><th>Comissão</th><th></th></tr>`+[...S.orders].sort((a,b)=>b.data.localeCompare(a.data)).map(o=>`<tr><td>${esc(o.num)}</td><td>${fd(o.data)}</td><td>${esc(nm(C(o.cid)||{}))}</td><td>${esc(o.prod)}</td><td>${o.pares||''}</td><td>${R(o.valor)}</td><td>${o.status}</td><td>${o.status=='Cancelado'?'—':R(o.valor*o.com/100)}</td><td><button class="s" onclick="of('${o.id}')">Editar</button></td></tr>`).join('')+'</table></div>';
+function of(id){const o=id?S.orders.find(x=>x.id==id):{data:TD(),status:'Pedido confirmado',com:S.cfg.com};const f=(k,l,t='text')=>`<label>${l}<input name="${k}" type="${t}" value="${esc(o[k])}"></label>`;
+ modal(`<h3>${id?'Editar':'Nova'} venda</h3><form class="g" onsubmit="return so(event,'${id||''}')"><label>Cliente<select name="cid" required><option value="">Selecione</option>${S.contacts.map(c=>`<option value="${c.id}" ${c.id==o.cid?'selected':''}>${esc(nm(c))}</option>`).join('')}</select></label>${f('num','Nº pedido')}${f('data','Data','date')}${f('valor','Valor total R$','number')}${f('prod','Produtos / linha')}${f('pares','Pares','number')}${f('pag','Condição de pagamento')}${f('com','Comissão %','number')}
+ <label>Status<select name="status">${opt(OST,o.status)}</select></label><label style="grid-column:1/-1">Observações<textarea name="obs">${esc(o.obs)}</textarea></label><div class="row"><button class="p">Salvar</button><button type="button" onclick="cm()">Cancelar</button>${id?`<button type="button" class="d" onclick="S.orders=S.orders.filter(x=>x.id!='${id}');save();cm();rf()">Excluir</button>`:''}</div></form>`)}
+function so(e,id){e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.valor=+o.valor||0;o.com=+o.com||0;o.pares=+o.pares||0;
+ if(id)Object.assign(S.orders.find(x=>x.id==id),o);else S.orders.push({id:uid(),...o});
+ const c=C(o.cid);if(c&&real(o)&&c.etapa!='Venda realizada'){log(c,'etapa',c.etapa+' → Venda realizada');c.etapa='Venda realizada';c.ultCompra=o.data}
+ save();cm();rf();return false}
+
+/* metas */
+P.metas=()=>{const cf=S.cfg,mo=TD().slice(0,7),[y,m]=mo.split('-').map(Number),n=new Date(y,m,0).getDate(),dm=cf.meta/cf.dias,v=sumO(d=>d.startsWith(mo));let rows='';
+ for(let d=1;d<=n;d++){const dt=new Date(y,m-1,d);if(dt.getDay()%6==0)continue;const s=iso(dt),f=sumO(x=>x==s);if(s>TD()&&!f)continue;
+ rows+=`<tr><td>${fd(s)}</td><td>${R(dm)}</td><td>${R(f)}</td><td style="color:${f>=dm?'var(--g)':'var(--r)'}">${R(f-dm)}</td><td>${S.orders.filter(o=>real(o)&&o.data==s).length}</td><td>${R(comO(x=>x==s,real))}</td></tr>`}
+ return`<div class="cards"><div class="card"><small>Vendido no mês</small><b>${R(v)}</b><div class="bar"><i style="width:${Math.min(100,v/cf.meta*100)}%"></i></div></div><div class="card"><small>Falta</small><b>${R(Math.max(0,cf.meta-v))}</b></div><div class="card"><small>Meta semanal</small><b>${R(cf.meta/cf.dias*5)}</b></div><div class="card"><small>Meta diária</small><b>${R(dm)}</b></div><div class="card"><small>Comissão acumulada (real)</small><b>${R(comO(d=>d.startsWith(mo),real))}</b></div><div class="card"><small>Projeção se atingir a meta</small><b>${R(cf.meta*cf.com/100)}</b></div></div>
+ <p><small>Edite meta, comissão e dias úteis em Configurações. Projeção é só estimativa e não entra nos resultados.</small></p><div class="tw"><table><tr><th>Data</th><th>Meta do dia</th><th>Faturamento</th><th>Diferença</th><th>Pedidos</th><th>Comissão</th></tr>${rows}</table></div>`};
+
+/* tarefas */
+P.tarefas=()=>{const t=TD(),o=S.tasks.filter(x=>!x.done).sort((a,b)=>a.data.localeCompare(b.data)),li=(x)=>`<li>${fd(x.data)} ${esc(x.hora)} · <b>${esc(x.tipo)}</b> · ${esc(nm(C(x.cid)||{}))} ${esc(x.desc)} <button class="s" onclick="td('${x.id}')">Concluir</button> <button class="s d" onclick="S.tasks=S.tasks.filter(z=>z.id!='${x.id}');save();rf()">×</button></li>`;
+ return`<div class="row"><button class="p" onclick="tf()">+ Nova tarefa</button></div><div class="card"><b>Atrasadas</b><ul>${o.filter(x=>x.data<t).map(li).join('')||'<li>—</li>'}</ul><b>Hoje</b><ul>${o.filter(x=>x.data==t).map(li).join('')||'<li>—</li>'}</ul><b>Próximos dias</b><ul>${o.filter(x=>x.data>t).map(li).join('')||'<li>—</li>'}</ul><b>Concluídas</b><ul>${S.tasks.filter(x=>x.done).slice(-15).map(x=>`<li>${fd(x.data)} ${esc(x.tipo)} · ${esc(nm(C(x.cid)||{}))} — ${esc(x.res||'')}</li>`).join('')||'<li>—</li>'}</ul></div>`};
+function tf(cid){modal(`<h3>Nova tarefa</h3><div class="g"><label>Cliente<select id="tc">${S.contacts.map(c=>`<option value="${c.id}" ${c.id==cid?'selected':''}>${esc(nm(c))}</option>`).join('')}</select></label><label>Tipo<select id="tt">${opt(TT)}</select></label><label>Data<input type="date" id="td" value="${TD()}"></label><label>Hora<input type="time" id="th"></label><label style="grid-column:1/-1">Descrição<input id="tx"></label></div><div class="row" style="margin-top:10px"><button class="p" onclick="S.tasks.push({id:uid(),cid:$('#tc').value,tipo:$('#tt').value,data:$('#td').value,hora:$('#th').value,desc:$('#tx').value,done:false});save();cm();rf()">Salvar</button><button onclick="cm()">Cancelar</button></div>`)}
+function td(id){const x=S.tasks.find(z=>z.id==id),r=prompt('Resultado da tarefa:');if(r===null)return;x.done=true;x.res=r;const c=C(x.cid);if(c)log(c,'nota','Tarefa '+x.tipo+': '+r);save();rf()}
+
+/* importar / exportar */
+const SYN={cod:['codigo','cod','cod cliente'],nome:['nome','contato','responsavel'],empresa:['empresa','cliente','razao social','fantasia','nome fantasia','loja'],tel:['telefone','tel','celular','whatsapp','fone','telefone 1'],email:['email','e mail'],cnpj:['cnpj'],cidade:['cidade','municipio'],uf:['uf','estado'],ultCompra:['ultima compra','data ultima compra','ultimo pedido']};
+let IMP=null;
+P.io=()=>`<div class="card"><b>Importar planilha (XLSX ou CSV)</b><p><small>As colunas são reconhecidas pelo nome (Cliente, Telefone, Cidade, UF, Código, E-mail, CNPJ, Última compra). Registros repetidos (mesmo código, CNPJ, ou mesma empresa + telefone/cidade) são removidos.</small></p>
+ <div class="row"><input type="file" id="fi" accept=".xlsx,.xls,.csv" onchange="rd(this.files[0])"></div><div id="ip"></div></div><br>
+ <div class="card"><b>Exportar</b><div class="row" style="margin-top:8px"><button onclick="ex('contacts','xlsx')">Contatos XLSX</button><button onclick="ex('contacts','csv')">Contatos CSV</button><button onclick="ex('reativ','xlsx')">Reativação XLSX</button><button onclick="ex('orders','xlsx')">Vendas XLSX</button><button onclick="ex('orders','csv')">Vendas CSV</button></div></div><br>
+ <div class="card"><b>Backup completo (use para levar os dados entre PC e celular)</b><div class="row" style="margin-top:8px"><button class="p" onclick="dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'backup-crm-'+TD()+'.json')">Baixar backup</button><input type="file" accept=".json" onchange="rb(this.files[0])"></div></div>`;
+function rd(f){if(!f)return;const r=new FileReader();r.onload=e=>{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!rows.length)return alert('Planilha vazia.');
+ const hs=Object.keys(rows[0]),map={};hs.forEach(h=>{const n=norm(h);for(const k in SYN)if(!map[k]&&SYN[k].includes(n)){map[k]=h;break}});
+ const seen=[],novos=[],dups=[];rows.forEach(r=>{const c={id:uid(),cod:String(r[map.cod]??'').trim(),nome:String(r[map.nome]??'').trim(),empresa:String(r[map.empresa]??'').trim(),tel:String(r[map.tel]??'').trim(),email:String(r[map.email]??'').trim(),cnpj:String(r[map.cnpj]??'').trim(),cidade:String(r[map.cidade]??'').trim(),uf:String(r[map.uf]??'').trim().toUpperCase(),ultCompra:pd(r[map.ultCompra]),orig:r};
+  if(!c.nome&&!c.empresa)return;const d=dupOf(c,S.contacts)||dupOf(c,seen);if(d)dups.push(c);else{novos.push(c);seen.push(c)}});
+ IMP={novos,dups,name:f.name};$('#ip').innerHTML=`<p>Colunas reconhecidas: ${Object.keys(map).map(k=>k+' ← '+esc(map[k])).join(', ')||'nenhuma'}<br><b>${novos.length}</b> novos · <b>${dups.length}</b> repetidos (serão removidos) · ${rows.length} linhas lidas</p>
+ <div class="g"><label>Origem<input id="io1" value="Importação ${esc(f.name)}"></label><label>Tipo<select id="io2"><option value="lead">Leads</option><option value="reativ">Clientes antigos (reativação 2027)</option></select></label></div>
+ <label><input type="checkbox" id="io3"> Preencher campos vazios dos já existentes</label><br><br><button class="p" onclick="doImp()">Confirmar importação</button>`};r.readAsArrayBuffer(f)}
+function doImp(){const cat=$('#io2').value,og=$('#io1').value;IMP.novos.forEach(c=>{delete c.orig;Object.assign(c,{origem:og,cat,etapa:cat=='reativ'?'Reativação futura':STG[0],potencial:'Médio',proxContato:'',valor:0,prob:0,optout:false,obs:cat=='reativ'?'Status: Sem pedido para 2027 | Situação: Aguardando reativação':'',criado:TD(),hist:[{d:TD(),t:'sistema',x:'Importado de '+IMP.name}]});S.contacts.push(c)});
+ let upd=0;if($('#io3').checked)IMP.dups.forEach(c=>{const d=dupOf(c,S.contacts);if(d)['nome','empresa','tel','email','cnpj','cidade','uf','cod','ultCompra'].forEach(k=>{if(!d[k]&&c[k]){d[k]=c[k];upd++}})});
+ save();alert(`Importados: ${IMP.novos.length}\nRepetidos removidos: ${IMP.dups.length}\nCampos preenchidos: ${upd}`);IMP=null;go('leads')}
+function ex(w,fmt){const rows=w=='orders'?S.orders.map(o=>({Pedido:o.num,Data:fd(o.data),Cliente:nm(C(o.cid)||{}),Produto:o.prod,Pares:o.pares,Valor:o.valor,Status:o.status,'Comissão %':o.com})):S.contacts.filter(c=>w!='reativ'||c.cat=='reativ').map(c=>({Código:c.cod,Nome:c.nome,Empresa:c.empresa,Telefone:c.tel,Email:c.email,CNPJ:c.cnpj,Cidade:c.cidade,UF:c.uf,Origem:c.origem,Etapa:c.etapa,Potencial:c.potencial,'Última compra':fd(c.ultCompra),Prioridade:prio(c),'Não contatar':c.optout?'Sim':''}));
+ const ws=XLSX.utils.json_to_sheet(rows);if(fmt=='csv')dl(new Blob(['\ufeff'+XLSX.utils.sheet_to_csv(ws)],{type:'text/csv'}),w+'.csv');else{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,w);XLSX.writeFile(wb,w+'.xlsx')}}
+function rb(f){if(!f||!confirm('Isto SUBSTITUI todos os dados atuais pelo backup. Continuar?'))return;const r=new FileReader();r.onload=e=>{try{S=JSON.parse(e.target.result);save();go('dash')}catch(x){alert('Arquivo inválido')}};r.readAsText(f)}
+
+/* configurações */
+P.cfg=()=>{const c=S.cfg,f=(k,l,t='number')=>`<label>${l}<input type="${t}" id="c_${k}" value="${esc(c[k])}"></label>`,ta=(k,l)=>`<label style="grid-column:1/-1">${l}<textarea id="t_${k}">${esc(c.t[k])}</textarea></label>`;
+ return`<div class="card"><div class="g">${f('assin','Assinatura (seu nome)','text')}${f('meta','Meta mensal R$')}${f('com','Comissão %')}${f('min','Pedido mínimo R$')}${f('dias','Dias úteis do mês')}${f('metaProsp','Meta diária de abordagens')}
+ ${ta('novo','Mensagem: primeira abordagem')}${ta('reativ','Mensagem: reativação')}${ta('follow','Mensagem: follow-up')}</div><p><small>Variáveis: {{nome}} {{empresa}} {{cidade}} {{estado}} {{produto}} {{ultima_compra}} {{ultima_interacao}} {{assinatura}}</small></p>
+ <div class="row"><button class="p" onclick="scf()">Salvar</button><button class="d" onclick="if(confirm('Apagar TODOS os dados e voltar ao início?')&&confirm('Tem certeza? Faça backup antes.')){localStorage.removeItem(K);location.reload()}">Apagar tudo</button></div></div>`};
+function scf(){const c=S.cfg;['meta','com','min','dias','metaProsp'].forEach(k=>c[k]=+$('#c_'+k).value||0);c.assin=$('#c_assin').value;['novo','reativ','follow'].forEach(k=>c.t[k]=$('#t_'+k).value);save();alert('Salvo!')}
+
+save();go('dash');
+</script></body></html>
